@@ -39,7 +39,7 @@ function writeWidget(widget, html, aspect = '960/540', defaults = roundPresets[w
   fs.writeFileSync(path.join(widgetDirectory, 'widget.html'), html);
   if (site) {
     const frame = new URL(`${widget}/widget.html`, site).href.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-    const discovery = `<link rel="iframely player autoplay" href="${frame}" media="(aspect-ratio: ${aspect})" />`;
+    const discovery = `<link rel="iframely app" href="${frame}" type="text/html" media="(aspect-ratio: ${aspect})" />`;
     html = html.replace('</head>', `  ${discovery}\n</head>`);
   }
   fs.writeFileSync(path.join(widgetDirectory, 'index.html'), html);
