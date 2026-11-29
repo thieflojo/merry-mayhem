@@ -1,0 +1,22 @@
+{
+  "round-1": {
+    "title": "Round 1: Deck the Walls",
+    "startSeconds": 900,
+    "rulesText": "Goal: Build the 4 upright walls of your gingerbread house.\n\n• All 4 walls must be standing upright and attached to each other.\n• Must stand on its own (no hands holding it).\n\nPoints: First to finish = 1 point"
+  },
+  "round-2": {
+    "title": "Round 2: Raise the Roof",
+    "startSeconds": 900,
+    "rulesText": "Goal: Attach both roof pieces correctly on top of your house.\n\n• Both roof panels must be on, meeting at the top.\n• They must stay up without anyone holding them.\n\nPoints: First to finish = 1 point"
+  },
+  "round-3": {
+    "title": "Round 3: Window Wonderland",
+    "startSeconds": 600,
+    "rulesText": "Goal: Add 4 windows and 1 front door to your house.\n\n• Windows and door must be outlined with icing or candy so they’re clearly visible.\n• Door must be on the front wall.\n\nPoints: First to finish = 1 point"
+  },
+  "round-4": {
+    "title": "Round 4: Sprinkle Sprinkle",
+    "startSeconds": 900,
+    "rulesText": "Goal: Fully decorate your gingerbread house for judging.\n\n• Roof decorated\n• At least 2 walls decorated\n• No bare houses\n\nPoints: First to finish = 1 point"
+  }
+}

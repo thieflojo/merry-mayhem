@@ -1,0 +1,432 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <title>Merry Mayhem Countdown Timer</title>
+  <style>
+    :root { --bg:#071b2d; --panel:#0d2941; --accent:#f5c542; --danger:#ef5350; --ink:#fff; --muted:#b9c8d5; }
+    * { box-sizing:border-box; }
+    html, body { min-height:100%; margin:0; }
+    body { background:var(--bg); color:var(--ink); font-family:Arial, Helvetica, sans-serif; -webkit-text-size-adjust:100%; }
+    button, input, select { font:inherit; }
+    button { min-height:52px; border:0; border-radius:12px; padding:10px 16px; background:#fff; color:#071b2d; font-weight:800; cursor:pointer; touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+    button:active { transform:scale(.98); }
+    button:focus, input:focus, select:focus { outline:3px solid var(--accent); outline-offset:2px; }
+    input, select { min-height:48px; width:100%; border:2px solid #6d8294; border-radius:9px; padding:8px 10px; background:#fff; color:#071b2d; }
+    input[type="checkbox"] { width:28px; min-height:28px; vertical-align:middle; }
+    input[type="color"] { padding:3px; }
+    .app { width:100%; max-width:1280px; min-height:100vh; margin:0 auto; padding:20px; padding:clamp(12px, 2vw, 28px); display:flex; flex-direction:column; gap:14px; }
+    .topbar { display:flex; align-items:center; gap:12px; }
+    .title { flex:1; min-width:0; margin:0; font-size:42px; font-size:clamp(24px, 4vw, 56px); line-height:1.05; overflow-wrap:anywhere; }
+    .icon-button { min-width:54px; padding:8px 12px; font-size:22px; }
+    .stage { flex:1; min-height:250px; display:flex; flex-direction:column; align-items:center; justify-content:center; border:3px solid rgba(255,255,255,.16); border-radius:22px; background:var(--panel); padding:18px; text-align:center; }
+    .timer { font-variant-numeric:tabular-nums; font-size:150px; font-size:clamp(82px, 18vw, 220px); font-weight:900; letter-spacing:-.06em; line-height:.9; text-shadow:0 7px 0 rgba(0,0,0,.22); }
+    .status { min-height:1.5em; margin-top:15px; color:var(--muted); font-size:24px; font-size:clamp(18px, 2.4vw, 30px); font-weight:800; letter-spacing:.05em; text-transform:uppercase; }
+    .warning .timer { color:var(--accent); }
+    .expired .timer { color:var(--danger); }
+    .controls, .event-controls { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; }
+    .controls button { flex:1 1 150px; font-size:20px; font-size:clamp(18px, 2vw, 25px); }
+    .primary { background:var(--accent); }
+    .danger { background:var(--danger); color:#fff; }
+    .event { background:#dceeff; }
+    .event-controls button { flex:1 1 220px; }
+    .settings { display:none; border-radius:16px; padding:16px; background:#f3f6f8; color:#071b2d; }
+    .settings.open { display:block; }
+    .settings h2 { margin:0 0 12px; }
+    .grid { display:flex; flex-wrap:wrap; gap:12px; }
+    .field { flex:1 1 210px; }
+    .field label, .fieldset-title { display:block; margin:0 0 5px; font-size:14px; font-weight:800; }
+    .inline { display:flex; align-items:center; gap:8px; }
+    .inline > * { flex:1; }
+    .inline input[type="checkbox"] { flex:0 0 auto; }
+    .help { margin:5px 0 0; color:#506477; font-size:13px; }
+    .audio-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+    .audio-row .field { flex-basis:250px; }
+    .settings-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+    .overlay { position:fixed; z-index:10; inset:0; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(2,10,18,.94); text-align:center; }
+    .overlay.open { display:flex; }
+    .overlay-card { width:760px; max-width:96vw; padding:30px; border:4px solid var(--accent); border-radius:24px; background:var(--panel); }
+    .overlay h2 { margin:0 0 12px; font-size:70px; font-size:clamp(42px, 9vw, 100px); line-height:1; }
+    .overlay p { color:var(--muted); font-size:22px; font-size:clamp(18px, 2.5vw, 28px); }
+    .overlay button { margin-top:10px; background:var(--accent); font-size:22px; }
+    .toast { position:fixed; z-index:20; left:50%; bottom:20px; transform:translateX(-50%); max-width:90vw; padding:12px 18px; border-radius:9px; background:#fff; color:#071b2d; font-weight:800; opacity:0; pointer-events:none; transition:opacity .2s; }
+    .toast.show { opacity:1; }
+    @media (max-width:600px) { .app { padding:10px; gap:9px; } .stage { min-height:220px; } button { min-height:48px; } }
+    @media (max-height:480px) {
+      .app { padding:8px; gap:8px; }
+      .stage { min-height:100px; padding:8px; }
+      .timer { font-size:72px; font-size:clamp(48px, 23vh, 125px); }
+      .status { margin-top:6px; font-size:16px; }
+      .controls button, .event-controls button { flex-basis:auto; }
+      .overlay-card { padding:14px; }
+    }
+    @media (prefers-reduced-motion:reduce) { * { transition:none !important; } button:active { transform:none; } }
+    :root { --bg:#102a2b; --panel:#153737; --accent:#f5c85e; --muted:#c0d2cf; --line:#496463; }
+    .app { height:100vh; min-height:230px; max-width:none; padding:clamp(10px, 2.7vw, 44px); gap:clamp(8px, 2.4vh, 28px); }
+    .topbar { justify-content:space-between; }
+    .brand { color:var(--accent); font-family:"Helvetica Neue", Helvetica, Arial, sans-serif; font-size:clamp(18px, 2.6vw, 34px); font-weight:800; line-height:1.12; }
+    .stage { min-height:0; border:1px solid var(--line); border-radius:clamp(12px, 2vw, 28px); padding:8px; gap:clamp(4px, 1.7vh, 18px); background:linear-gradient(145deg,rgba(255,255,255,.025),transparent 70%),var(--panel); }
+    .title { flex:none; font-size:clamp(18px, min(4.5vw, 7vh), 60px); }
+    .timer { font-size:clamp(34px, min(20vw, 30vh), 296px); letter-spacing:-.045em; line-height:.9; text-shadow:none; }
+    .status { min-height:0; margin:0; color:var(--accent); font-size:clamp(10px, 1.65vw, 26px); letter-spacing:.12em; }
+    .expired .timer { color:var(--ink); }
+    .controls, .event-controls { flex-wrap:nowrap; gap:8px; }
+    .controls button, .event-controls button, .host-settings { flex:1 1 0; min-width:0; min-height:44px; padding:6px; border-radius:10px; font-size:clamp(12px, 1.65vw, 25px); }
+    button, .event, .danger { background:var(--panel); border:1px solid var(--line); color:var(--ink); }
+    .primary, .overlay button { background:var(--accent); border-color:var(--accent); color:#112828; }
+    .host-settings { flex:none; width:100%; text-align:left; padding-inline:12px; font-size:clamp(12px, 1.3vw, 20px); }
+    .settings { position:fixed; z-index:8; top:8px; right:8px; bottom:8px; left:8px; overflow:auto; border:1px solid var(--line); background:var(--panel); color:var(--ink); }
+    .settings h2 { color:var(--accent); }
+    .settings .help { color:var(--muted); }
+    .settings .field { min-width:0; }
+    .overlay-card { max-height:95vh; overflow:auto; }
+    @media (max-height:370px) {
+      .app { gap:6px; padding:8px 10px; }
+      .stage { gap:3px; padding:5px; }
+      .timer { font-size:clamp(28px, 16vh, 66px); }
+      .host-settings { min-height:36px; }
+    }
+    @media (max-height:300px) {
+      .stage .eyebrow { display:none; }
+      .title { line-height:1; }
+    }
+    .round-content { flex:1 1 auto; min-height:min-content; display:flex; flex-direction:column; gap:clamp(6px, 1.4vh, 16px); }
+    .rules { padding:clamp(8px, 1.6vw, 24px); border:1px solid #d7c7a8; border-radius:clamp(10px, 2vw, 24px); background:#fef8ec; color:#182e25; }
+    .rules[hidden] { display:none; }
+    .rules h2 { margin:0 0 4px; color:#800721; font-size:clamp(14px, 2.15vw, 31px); }
+    .rules p { margin:0; font-size:clamp(12px, 1.85vw, 26px); font-weight:700; line-height:1.18; overflow-wrap:break-word; }
+    .rule-line { display:block; }
+    .rule-line + .rule-line { margin-top:.15em; }
+    .festive .brand::after { content:"✦"; margin-left:.5em; font-size:.65em; vertical-align:middle; }
+    .festive .rules h2::before { content:"✦"; margin-right:.4em; color:#927137; font-size:.7em; vertical-align:middle; }
+    .app.has-rules { padding-block:clamp(8px, 2.4vh, 24px); gap:clamp(6px, 1.5vh, 16px); }
+    .app.has-rules .stage { gap:clamp(3px, 1vh, 12px); }
+    .app.has-rules .title { font-size:clamp(14px, min(3vw, 5.5vh), 43px); }
+    .app.has-rules .timer { font-size:clamp(32px, min(13vw, 18vh), 180px); }
+    .app.has-rules .controls, .app.has-rules .event-controls { gap:5px; }
+    #snowButton { background:#6fb4de; color:#102a2b; border-color:#93c7e7; }
+    .snow-mark { color:white; }
+    #sirenButton { background:#800721; color:white; border-color:#ac5164; }
+    body[data-round] { font-family:"Helvetica Neue", Helvetica, Arial, sans-serif; }
+    textarea { width:100%; min-height:90px; resize:vertical; padding:8px; font:inherit; border-radius:9px; }
+    .wide-field { flex:1 1 100%; }
+    @media (max-aspect-ratio:1/1) {
+      .timer, .app.has-rules .timer { font-size:clamp(30px, min(21vw, 16vh), 146px); }
+    }
+    @media (max-height:370px) {
+      .app.has-rules { position:relative; gap:4px; padding-top:6px; padding-bottom:6px; }
+      .app.has-rules .round-content { gap:4px; }
+      .app.has-rules .controls button, .app.has-rules .event-controls button { min-height:30px; padding:4px 2px; font-size:12px; }
+      .app.has-rules .host-settings { position:absolute; top:5px; right:10px; width:auto; min-height:24px; padding:2px 8px; font-size:11px; }
+      .app.has-rules .stage { gap:1px; padding:3px; }
+      .app.has-rules .timer { font-size:clamp(26px, 11vh, 48px); }
+      .app.has-rules .rules { padding:4px 8px; }
+      .app.has-rules .rules h2 { margin-bottom:2px; }
+    }
+  </style>
+  <script id="published-settings" type="application/json">{"title":"Round 4: Sprinkle Sprinkle","startSeconds":900,"rulesText":"Goal: Fully decorate your gingerbread house for judging.\n\n• Roof decorated\n• At least 2 walls decorated\n• No bare houses\n\nPoints: First to finish = 1 point"}</script>
+  <link rel="iframely player autoplay" href="https://thieflojo.github.io/merry-mayhem/embed-release/round-4/widget.html" media="(aspect-ratio: 960/540)" />
+</head>
+<body data-round="4">
+  <main class="app" id="app">
+    <div class="topbar">
+      <span class="brand">Merry Mayhem</span>
+    </div>
+
+    <div class="round-content">
+    <section class="stage" id="stage">
+      <h1 class="title" id="displayTitle">Construction Countdown</h1>
+      <div class="timer" id="timer">05:00</div>
+      <div class="status" id="status">Ready</div>
+    </section>
+    <aside class="rules" id="rulesPanel" hidden><h2 id="displayRulesTitle"></h2><p id="displayRules"></p></aside>
+    <div class="controls" aria-label="Timer controls">
+      <button class="primary" id="startPauseButton">Start</button>
+      <button id="resetButton">Reset</button>
+      <button id="add30Button">+30 sec</button>
+      <button id="add60Button">+1 min</button>
+    </div>
+    <div class="event-controls" aria-label="Game interruption controls">
+      <button class="event" id="snowButton"><span class="snow-mark" aria-hidden="true">❄</span> Snow Day Game</button>
+      <button class="event" id="sirenButton">✦ Spark the Siren</button>
+    </div>
+    </div>
+    <button class="host-settings" id="settingsButton" aria-expanded="false" aria-controls="settings">▸ Settings</button>
+
+    <section class="settings" id="settings" aria-label="Timer settings">
+      <h2>Timer settings</h2>
+      <div class="grid">
+        <div class="field"><label for="titleInput">Title</label><input id="titleInput" value="Construction Countdown"></div>
+        <div class="field"><label for="rulesTitle">Rules heading</label><input id="rulesTitle" value="Round rules"></div>
+        <div class="field wide-field"><label for="rulesText">Round rules</label><textarea id="rulesText" maxlength="8000" placeholder="Paste the rules as they appear on your slide"></textarea><label><input id="showRules" type="checkbox"> Show round rules</label><label><input id="festive" type="checkbox"> Holiday accents</label></div>
+        <div class="field"><span class="fieldset-title">Starting duration</span><div class="inline"><input id="minutesInput" type="number" min="0" max="999" value="5" aria-label="Starting minutes"><input id="secondsInput" type="number" min="0" max="59" value="0" aria-label="Starting seconds"></div></div>
+        <div class="field"><label for="warningTimes">Warning times (seconds remaining)</label><input id="warningTimes" value="60, 30, 10"><p class="help">Comma-separated. Each threshold sounds once.</p></div>
+        <div class="field"><label for="warningSound">Warning sound</label><select id="warningSound"><option value="beep">Beep</option><option value="chime">Chime</option><option value="custom">Custom audio</option><option value="none">None</option></select></div>
+        <div class="field"><label for="expirationSound">Expiration sound</label><select id="expirationSound"><option value="chime">Chime</option><option value="beep">Beep</option><option value="custom">Custom audio</option><option value="none">None</option></select></div>
+        <div class="field"><label for="attentionSound">Snow Day sound</label><select id="attentionSound"><option value="snow">Snow bells</option><option value="siren">Siren</option><option value="chime">Chime</option><option value="custom">Custom audio</option><option value="none">None</option></select><label for="snowAudio">Custom Snow Day audio</label><input id="snowAudio" type="file" accept="audio/*"><button id="previewSnow">Preview Snow Day</button></div>
+        <div class="field"><label for="sparkSound">Spark sound</label><select id="sparkSound"><option value="siren">Siren</option><option value="snow">Snow bells</option><option value="none">None</option><option value="custom">Custom audio</option></select><label for="sparkAudio">Custom Spark audio</label><input id="sparkAudio" type="file" accept="audio/*"><button id="previewSpark">Preview Spark</button></div>
+        <div class="field"><span class="fieldset-title">Scheduled Snow Day</span><div class="inline"><input id="scheduleEnabled" type="checkbox" aria-label="Enable scheduled interruption"><input id="scheduleMinutes" type="number" min="0" max="999" value="2" aria-label="Elapsed minutes"><input id="scheduleSeconds" type="number" min="0" max="59" value="0" aria-label="Elapsed seconds"></div><p class="help">Enable, then set elapsed minutes and seconds.</p></div>
+        <div class="field"><label for="customAudio">Custom warning / expiration audio</label><input id="customAudio" type="file" accept="audio/*"><p class="help" id="audioHelp">Used for warnings or expiration set to Custom audio.</p><label><input id="transparent" type="checkbox"> Transparent background</label></div>
+        <div class="field"><span class="fieldset-title">Colors</span><div class="inline"><input id="bgColor" type="color" value="#071b2d" aria-label="Background color"><input id="panelColor" type="color" value="#0d2941" aria-label="Panel color"><input id="accentColor" type="color" value="#f5c542" aria-label="Accent color"></div></div>
+      </div>
+      <div class="settings-actions"><button id="previewWarning">Preview warning</button><button id="previewExpiration">Preview expiration</button></div>
+      <div class="settings-actions"><button class="primary" id="saveSettings">Apply settings</button><button id="exportSettings">Download saved settings</button><button id="closeSettings">Close</button></div>
+      <p class="help" id="settingsStatus" role="status"></p>
+    </section>
+  </main>
+
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="overlayTitle">
+    <div class="overlay-card"><h2 id="overlayTitle">Snow Day!</h2><p id="overlayMessage">Construction is paused. The remaining time is preserved.</p><button id="resumeButton">Resume construction</button></div>
+  </div>
+  <div class="toast" id="toast" role="status"></div>
+
+  <script>
+  (function () {
+    'use strict';
+    var round = document.body.getAttribute('data-round');
+    var portrait = document.body.hasAttribute('data-portrait');
+    var STORAGE_KEY = 'merryMayhem.timer.v1' + (round ? '.round' + round : '') + (portrait ? '.portrait' : '');
+    var referenceSounds = {
+      referenceA: '',
+      referenceB: ''
+    };
+    var DEFAULTS = { title:'Construction Countdown', startSeconds:300, remaining:300, elapsed:0, running:false, warningTimes:[60,30,10], warningSound:'beep', expirationSound:'chime', attentionSound:'snow', sparkSound:'siren', sparkAt:null, scheduleEnabled:false, scheduleAt:120, scheduleFired:false, bg:'#102a2b', panel:'#153737', accent:'#f5c85e', transparent:false, customAudio:'', snowAudio:'', sparkAudio:'' };
+    DEFAULTS.rulesTitle = 'Round rules';
+    DEFAULTS.rulesText = '';
+    DEFAULTS.showRules = true;
+    DEFAULTS.festive = true;
+    if (round) { DEFAULTS.title = 'Round ' + round + ' Countdown'; }
+    var settingKeys = ['title','startSeconds','rulesTitle','rulesText','showRules','festive','warningTimes','warningSound','expirationSound','attentionSound','sparkSound','scheduleEnabled','scheduleAt','bg','panel','accent','transparent','customAudio','snowAudio','sparkAudio'];
+    var publishedDefaults = document.getElementById('published-settings');
+    if (publishedDefaults) {
+      var config = JSON.parse(publishedDefaults.textContent);
+      settingKeys.forEach(function (key) {
+        if (Object.prototype.hasOwnProperty.call(config, key)) { DEFAULTS[key] = config[key]; }
+      });
+      DEFAULTS.remaining = DEFAULTS.startSeconds;
+    }
+    var state = copy(DEFAULTS), tickId = null, lastTick = 0, audioContext = null, referencePlayer = new Audio(), firedWarnings = {}, toastTimer = null;
+    var customPlayers = { customAudio:new Audio(), snowAudio:new Audio(), sparkAudio:new Audio() };
+    var $ = function (id) { return document.getElementById(id); };
+
+    function copy(obj) { return JSON.parse(JSON.stringify(obj)); }
+    function clampNumber(value, min, max) { value = parseInt(value, 10); if (isNaN(value)) { value = min; } return Math.max(min, Math.min(max, value)); }
+    function safeLoad() {
+      try {
+        var saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (saved) { for (var key in DEFAULTS) { if (DEFAULTS.hasOwnProperty(key) && typeof saved[key] !== 'undefined') { state[key] = saved[key]; } } }
+      } catch (error) { showToast('Saved settings could not be read.'); }
+      if (state.bg === '#071b2d' && state.panel === '#0d2941' && state.accent === '#f5c542') {
+        state.bg = DEFAULTS.bg; state.panel = DEFAULTS.panel; state.accent = DEFAULTS.accent;
+      }
+      if (saved && typeof saved.sparkSound === 'undefined' && state.attentionSound === 'siren') { state.attentionSound = 'snow'; }
+      state.running = false;
+      if (!state.warningTimes || !state.warningTimes.length) { state.warningTimes = []; }
+    }
+    function save() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); return true; }
+      catch (error) { return false; }
+    }
+    function downloadSettings() {
+      var config = {};
+      settingKeys.forEach(function (key) { config[key] = state[key]; });
+      var url = URL.createObjectURL(new Blob([JSON.stringify(config, null, 2)], {type:'application/json'}));
+      var link = document.createElement('a');
+      link.href = url;
+      link.download = (round ? 'round-' + round : 'countdown-timer') + (portrait ? '-portrait' : '') + '.json';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
+    function renderRules() {
+      $('displayRulesTitle').textContent = state.rulesTitle;
+      var rules = $('displayRules');
+      rules.textContent = '';
+      state.rulesText.split(/\r?\n/).forEach(function(line) {
+        if (!line.trim()) { return; }
+        var row = document.createElement('span');
+        row.className = 'rule-line';
+        row.textContent = line;
+        rules.appendChild(row);
+      });
+      $('rulesPanel').hidden = !state.showRules || !state.rulesText.trim();
+      $('app').className = 'app' + ($('rulesPanel').hidden ? '' : ' has-rules') + (state.festive ? ' festive' : '');
+    }
+    function formatTime(total) { total = Math.max(0, Math.ceil(total)); var minutes = Math.floor(total / 60), seconds = total % 60; return (minutes < 10 ? '0' : '') + minutes + ':' + (seconds < 10 ? '0' : '') + seconds; }
+    function render() {
+      $('displayTitle').textContent = state.title;
+      $('timer').textContent = formatTime(state.remaining);
+      $('startPauseButton').textContent = state.running ? 'Pause' : (state.remaining < state.startSeconds && state.remaining > 0 ? 'Resume' : 'Start');
+      $('status').textContent = state.remaining <= 0 ? 'Time expired — add time to continue' : (state.running ? 'Running' : (state.elapsed > 0 ? 'Paused' : 'Ready'));
+      $('stage').className = 'stage' + (state.remaining <= 0 ? ' expired' : (isWarning() ? ' warning' : ''));
+      document.documentElement.style.setProperty('--bg', state.transparent ? 'transparent' : state.bg); document.documentElement.style.setProperty('--panel', state.panel); document.documentElement.style.setProperty('--accent', state.accent);
+      $('sirenButton').textContent = state.sparkAt === null ? '✦ Spark the Siren' : '✦ Spark armed';
+      $('sirenButton').disabled = state.sparkAt !== null;
+    }
+    function populateSettings() {
+      $('rulesTitle').value = state.rulesTitle;
+      $('rulesText').value = state.rulesText;
+      $('showRules').checked = state.showRules;
+      $('festive').checked = state.festive;
+      try {
+        $('settingsStatus').textContent = localStorage.getItem(STORAGE_KEY) ? 'Saved settings found for this timer.' : 'Apply settings to save them on this browser.';
+      } catch (error) { $('settingsStatus').textContent = 'This view blocks browser storage. Settings will last until it closes.'; }
+      $('titleInput').value = state.title; $('minutesInput').value = Math.floor(state.startSeconds / 60); $('secondsInput').value = state.startSeconds % 60;
+      $('warningTimes').value = state.warningTimes.join(', '); $('warningSound').value = state.warningSound; $('expirationSound').value = state.expirationSound; $('attentionSound').value = state.attentionSound;
+      $('sparkSound').value = state.sparkSound;
+      $('transparent').checked = state.transparent;
+      $('scheduleEnabled').checked = state.scheduleEnabled; $('scheduleMinutes').value = Math.floor(state.scheduleAt / 60); $('scheduleSeconds').value = state.scheduleAt % 60;
+      $('bgColor').value = state.bg; $('panelColor').value = state.panel; $('accentColor').value = state.accent; $('audioHelp').textContent = state.customAudio ? 'Custom audio loaded. Choose a new file to replace it.' : 'Used by any sound menu set to Custom audio.';
+    }
+    function isWarning() { for (var i=0; i<state.warningTimes.length; i++) { if (state.remaining <= state.warningTimes[i] && state.remaining > 0) { return true; } } return false; }
+    function showToast(message) { $('toast').textContent = message; $('toast').className = 'toast show'; clearTimeout(toastTimer); toastTimer = setTimeout(function () { $('toast').className = 'toast'; }, 2800); }
+    function unlockPlayer(player, source) { player.src = source; player.volume = 0; var result = player.play(); if (result && result.then) { result.then(function(){ player.pause(); player.currentTime = 0; player.volume = 1; }, function(){ player.volume = 1; }); } else { player.pause(); player.currentTime = 0; player.volume = 1; } }
+    function unlockAudio() {
+      var AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx && !audioContext) { audioContext = new AudioCtx(); }
+      if (audioContext && audioContext.state === 'suspended') { audioContext.resume(); }
+    }
+    function prepareAudio() {
+      unlockAudio();
+      var reference = referenceSounds[state.warningSound] || referenceSounds[state.expirationSound] || referenceSounds[state.attentionSound];
+      if (reference) { unlockPlayer(referencePlayer, reference); }
+      if ((state.warningSound === 'custom' || state.expirationSound === 'custom') && state.customAudio) { unlockPlayer(customPlayers.customAudio, state.customAudio); }
+      if (state.attentionSound === 'custom' && state.snowAudio) { unlockPlayer(customPlayers.snowAudio, state.snowAudio); }
+    }
+    function tone(frequency, start, duration, volume) { if (!audioContext) { unlockAudio(); } if (!audioContext) { return; } var osc = audioContext.createOscillator(), gain = audioContext.createGain(); osc.frequency.value = frequency; osc.type = 'sine'; gain.gain.setValueAtTime(volume, audioContext.currentTime + start); gain.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + start + duration); osc.connect(gain); gain.connect(audioContext.destination); osc.start(audioContext.currentTime + start); osc.stop(audioContext.currentTime + start + duration); }
+    function playSound(kind, audioKey) {
+      if (kind === 'none') { return; }
+      if (kind === 'custom') {
+        var key = audioKey || 'customAudio';
+        var source = state[key];
+        if (!source) { showToast('Choose a custom audio file in Settings.'); return; }
+        var player = customPlayers[key];
+        if (player.src !== source) { player.src = source; }
+        if (player.readyState > 0) { player.currentTime = 0; }
+        player.volume = 1;
+        var result = player.play();
+        if (result && result.catch) { result.catch(function () { showToast('Custom audio could not start.'); }); }
+        return;
+      }
+      if (referenceSounds[kind]) {
+        referencePlayer.src = referenceSounds[kind];
+        referencePlayer.volume = 1;
+        var playback = referencePlayer.play();
+        if (playback && playback.catch) { playback.catch(function () { showToast('Audio playback could not start.'); }); }
+        return;
+      }
+      if (!audioContext || audioContext.state === 'suspended') { unlockAudio(); }
+      if (kind === 'beep') { tone(880,0,.18,.35); tone(880,.25,.18,.35); }
+      else if (kind === 'chime') { tone(523,0,.35,.3); tone(659,.18,.4,.3); tone(784,.38,.6,.32); }
+      else if (kind === 'snow') { tone(1319,0,.38,.2); tone(1760,.14,.48,.17); tone(1568,.32,.55,.18); tone(2093,.47,.64,.14); }
+      else { tone(620,0,.24,.38); tone(390,.25,.24,.38); tone(620,.5,.24,.38); tone(390,.75,.24,.38); tone(780,1,.5,.42); }
+    }
+    function beginTicking() { clearInterval(tickId); lastTick = Date.now(); tickId = setInterval(tick, 200); }
+    function startOrPause() {
+      if (state.running) { pauseTimer(); return; }
+      if (state.remaining <= 0) { showToast('Add 30 seconds or 1 minute to continue.'); return; }
+      prepareAudio();
+      state.running = true; beginTicking(); save(); render();
+    }
+    function pauseTimer(alreadyUpdated) { if (!state.running) { return; } if (!alreadyUpdated) { tick(); } state.running = false; clearInterval(tickId); tickId = null; save(); render(); }
+    function tick() {
+      if (!state.running) { return; }
+      var now = Date.now(), delta = Math.max(0, (now - lastTick) / 1000); lastTick = now;
+      var before = state.remaining;
+      var untilSnow = state.scheduleEnabled && !state.scheduleFired && state.scheduleAt > 0
+        ? Math.max(0, state.scheduleAt - state.elapsed) : Infinity;
+      var untilSpark = state.sparkAt === null ? Infinity : Math.max(0, state.sparkAt - state.elapsed);
+      var consumed = Math.min(delta, before, untilSnow, untilSpark);
+      state.remaining = Math.max(0, before - consumed);
+      state.elapsed += consumed;
+      for (var i=0; i<state.warningTimes.length; i++) { var threshold = state.warningTimes[i]; if (before > threshold && state.remaining <= threshold && !firedWarnings[threshold]) { firedWarnings[threshold] = true; playSound(state.warningSound); } }
+      if (state.remaining > 0 && (consumed === untilSnow || consumed === untilSpark)) {
+        var scheduled = untilSnow <= untilSpark;
+        if (scheduled) { state.scheduleFired = true; }
+        beginSnowDay(scheduled ? 'Scheduled interruption. ' : 'Spark interruption. ');
+        return;
+      }
+      if (state.remaining <= 0) { state.remaining = 0; state.running = false; state.sparkAt = null; clearInterval(tickId); tickId = null; playSound(state.expirationSound); }
+      save(); render();
+    }
+    function addTime(seconds) { var wasExpired = state.remaining <= 0; state.remaining += seconds; if (wasExpired) { prepareAudio(); state.running = true; beginTicking(); showToast('Extra time added — countdown resumed.'); } save(); render(); }
+    function resetTimer() { state.running = false; clearInterval(tickId); tickId = null; state.remaining = state.startSeconds; state.elapsed = 0; state.scheduleFired = false; state.sparkAt = null; firedWarnings = {}; save(); render(); }
+    function beginSnowDay(reason) {
+      if (!reason && state.running) { tick(); }
+      if ($('overlay').className === 'overlay open') { return; }
+      var wasRunning = state.running;
+      state.sparkAt = null;
+      pauseTimer(true);
+      playSound(state.attentionSound, 'snowAudio');
+      $('overlayMessage').textContent = (reason || '') + 'Countdown paused at ' + formatTime(state.remaining) + '.';
+      $('resumeButton').textContent = wasRunning ? 'Resume countdown' : 'Return to timer';
+      $('resumeButton').setAttribute('data-resume', wasRunning ? 'yes' : 'no');
+      $('overlay').className = 'overlay open';
+    }
+    function sparkSiren() {
+      if (!state.running) { showToast('Start the countdown before sparking the siren.'); return; }
+      tick();
+      if (!state.running || state.sparkAt !== null) { return; }
+      if (state.remaining <= .25) { return; }
+      var latest = Math.min(12, state.remaining - .1);
+      var earliest = Math.min(3, latest / 2);
+      state.sparkAt = state.elapsed + earliest + Math.random() * (latest - earliest);
+      playSound(state.sparkSound, 'sparkAudio');
+      save();
+      render();
+    }
+    function closeOverlay() { $('overlay').className = 'overlay'; if ($('resumeButton').getAttribute('data-resume') === 'yes' && state.remaining > 0) { state.running = true; beginTicking(); } save(); render(); }
+    function toggleSettings(show) { $('settings').className = show ? 'settings open' : 'settings'; $('settingsButton').setAttribute('aria-expanded', show ? 'true' : 'false'); if (show) { populateSettings(); } }
+    function parseWarnings(text) { var parts = text.split(','), result = [], seen = {}; for (var i=0; i<parts.length; i++) { var n = parseInt(parts[i],10); if (!isNaN(n) && n > 0 && !seen[n]) { result.push(n); seen[n] = true; } } result.sort(function(a,b){ return b-a; }); return result; }
+    function applySettings() {
+      var oldStart = state.startSeconds, newStart = clampNumber($('minutesInput').value,0,999)*60 + clampNumber($('secondsInput').value,0,59);
+      if (newStart < 1) { showToast('Starting duration must be at least one second.'); return; }
+      state.title = $('titleInput').value.replace(/^\s+|\s+$/g,'') || 'Countdown'; state.startSeconds = newStart;
+      state.rulesTitle = $('rulesTitle').value.trim();
+      state.rulesText = $('rulesText').value;
+      state.showRules = $('showRules').checked;
+      state.festive = $('festive').checked;
+      if (state.elapsed === 0 || state.remaining === oldStart) { state.remaining = newStart; }
+      state.warningTimes = parseWarnings($('warningTimes').value); state.warningSound = $('warningSound').value; state.expirationSound = $('expirationSound').value; state.attentionSound = $('attentionSound').value;
+      state.sparkSound = $('sparkSound').value; state.transparent = $('transparent').checked;
+      state.scheduleEnabled = $('scheduleEnabled').checked; state.scheduleAt = clampNumber($('scheduleMinutes').value,0,999)*60 + clampNumber($('scheduleSeconds').value,0,59); state.scheduleFired = false;
+      state.bg = $('bgColor').value; state.panel = $('panelColor').value; state.accent = $('accentColor').value; firedWarnings = {};
+      var saved = save();
+      renderRules(); render(); toggleSettings(false);
+      showToast(saved ? 'Settings saved on this browser.' : 'Settings applied. This view could not save them.');
+    }
+    function loadCustomAudio(file, key, selectId) {
+      if (!file) { return; }
+      if (file.size > 900000) { showToast('Use an audio file smaller than 900 KB.'); $(key).value = ''; return; }
+      var reader = new FileReader();
+      reader.onload = function (event) {
+        state[key] = event.target.result;
+        if (selectId) { $(selectId).value = 'custom'; }
+        save();
+        showToast('Custom audio loaded. Select Apply settings when ready.');
+      };
+      reader.onerror = function(){ showToast('That audio file could not be read.'); };
+      reader.readAsDataURL(file);
+    }
+
+    $('startPauseButton').onclick = startOrPause; $('resetButton').onclick = resetTimer; $('add30Button').onclick = function(){ addTime(30); }; $('add60Button').onclick = function(){ addTime(60); };
+    $('snowButton').onclick = function(){ beginSnowDay(false); }; $('sirenButton').onclick = sparkSiren; $('resumeButton').onclick = closeOverlay;
+    $('settingsButton').onclick = function(){ toggleSettings($('settings').className.indexOf('open') < 0); }; $('closeSettings').onclick = function(){ toggleSettings(false); }; $('saveSettings').onclick = applySettings;
+    $('customAudio').onchange = function(){ loadCustomAudio(this.files && this.files[0], 'customAudio'); };
+    $('snowAudio').onchange = function(){ loadCustomAudio(this.files && this.files[0], 'snowAudio', 'attentionSound'); };
+    $('sparkAudio').onchange = function(){ loadCustomAudio(this.files && this.files[0], 'sparkAudio', 'sparkSound'); };
+    $('previewSnow').onclick = function(){ playSound($('attentionSound').value, 'snowAudio'); };
+    $('previewSpark').onclick = function(){ playSound($('sparkSound').value, 'sparkAudio'); };
+    $('previewWarning').onclick = function(){ playSound($('warningSound').value); };
+    $('previewExpiration').onclick = function(){ playSound($('expirationSound').value); };
+    $('exportSettings').onclick = downloadSettings;
+    document.addEventListener('visibilitychange', function(){ if (state.running) { tick(); } });
+    window.addEventListener('beforeunload', save);
+    safeLoad(); populateSettings(); renderRules(); render();
+  }());
+  </script>
+</body>
+</html>
