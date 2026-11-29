@@ -96,13 +96,25 @@
     .rules { padding:clamp(8px, 1.6vw, 24px); border:1px solid #d7c7a8; border-radius:clamp(10px, 2vw, 24px); background:#fef8ec; color:#182e25; }
     .rules[hidden] { display:none; }
     .rules h2 { margin:0 0 4px; color:#800721; font-size:clamp(14px, 2.15vw, 31px); }
-    .rules p { margin:0; font-size:clamp(12px, 1.85vw, 26px); font-weight:700; line-height:1.18; overflow-wrap:break-word; }
+    .rules p { margin:0; font-size:clamp(13px, 2.2vw, 32px); font-weight:700; line-height:1.23; overflow-wrap:break-word; }
     .rule-line { display:block; }
     .rule-line + .rule-line { margin-top:.15em; }
     .festive .brand::after { content:"✦"; margin-left:.5em; font-size:.65em; vertical-align:middle; }
     .festive .rules h2::before { content:"✦"; margin-right:.4em; color:#927137; font-size:.7em; vertical-align:middle; }
-    .app.has-rules { padding-block:clamp(8px, 2.4vh, 24px); gap:clamp(6px, 1.5vh, 16px); }
-    .app.has-rules .stage { gap:clamp(3px, 1vh, 12px); }
+    .app.has-rules { height:auto; min-height:0; padding-block:clamp(8px, 2.4vh, 24px); gap:clamp(6px, 1.5vh, 16px); }
+    .app.has-rules .round-content { flex:none; }
+    .app.has-rules .stage {
+      flex:none; display:grid;
+      grid-template-columns:minmax(0, 1fr) auto;
+      grid-template-areas:"title clock" "status clock";
+      align-items:center; align-content:center; justify-content:stretch;
+      gap:2px clamp(8px, 2.5vw, 36px);
+      padding:clamp(6px, 1.1vw, 18px) clamp(10px, 2vw, 30px);
+      text-align:left;
+    }
+    .app.has-rules .title { grid-area:title; align-self:end; }
+    .app.has-rules .timer { grid-area:clock; text-align:right; }
+    .app.has-rules .status { grid-area:status; align-self:start; }
     .app.has-rules .title { font-size:clamp(14px, min(3vw, 5.5vh), 43px); }
     .app.has-rules .timer { font-size:clamp(32px, min(13vw, 18vh), 180px); }
     .app.has-rules .controls, .app.has-rules .event-controls { gap:5px; }
@@ -120,7 +132,7 @@
       .app.has-rules .round-content { gap:4px; }
       .app.has-rules .controls button, .app.has-rules .event-controls button { min-height:30px; padding:4px 2px; font-size:12px; }
       .app.has-rules .host-settings { position:absolute; top:5px; right:10px; width:auto; min-height:24px; padding:2px 8px; font-size:11px; }
-      .app.has-rules .stage { gap:1px; padding:3px; }
+      .app.has-rules .stage { gap:1px 8px; padding:4px 8px; }
       .app.has-rules .timer { font-size:clamp(26px, 11vh, 48px); }
       .app.has-rules .rules { padding:4px 8px; }
       .app.has-rules .rules h2 { margin-bottom:2px; }
