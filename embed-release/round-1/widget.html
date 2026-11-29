@@ -96,9 +96,12 @@
     .rules { padding:clamp(8px, 1.6vw, 24px); border:1px solid #d7c7a8; border-radius:clamp(10px, 2vw, 24px); background:#fef8ec; color:#182e25; }
     .rules[hidden] { display:none; }
     .rules h2 { margin:0 0 4px; color:#800721; font-size:clamp(14px, 2.15vw, 31px); }
-    .rules p { margin:0; font-size:clamp(13px, 2.2vw, 32px); font-weight:700; line-height:1.23; overflow-wrap:break-word; }
-    .rule-line { display:block; }
-    .rule-line + .rule-line { margin-top:.15em; }
+    #displayRules { font-size:clamp(17px, 2.5vw, 34px); font-weight:500; line-height:1.32; overflow-wrap:break-word; }
+    .rule-line, .rule-list { margin:0; }
+    .rule-list { padding-left:1.1em; }
+    .rule-list li::marker { color:#800721; }
+    #displayRules > * + * { margin-top:.32em; }
+    .rule-line strong { color:#800721; font-weight:800; }
     .festive .brand::after { content:"✦"; margin-left:.5em; font-size:.65em; vertical-align:middle; }
     .festive .rules h2::before { content:"✦"; margin-right:.4em; color:#927137; font-size:.7em; vertical-align:middle; }
     .app.has-rules { height:auto; min-height:0; padding-block:clamp(8px, 2.4vh, 24px); gap:clamp(6px, 1.5vh, 16px); }
@@ -124,6 +127,33 @@
     body[data-round] { font-family:"Helvetica Neue", Helvetica, Arial, sans-serif; }
     textarea { width:100%; min-height:90px; resize:vertical; padding:8px; font:inherit; border-radius:9px; }
     .wide-field { flex:1 1 100%; }
+    body.paper-page, .app.has-rules.deck-paper {
+      background:#fef8ec;
+      color:#162e24;
+    }
+    .app.has-rules.deck-paper .brand { color:#800721; }
+    .app.has-rules.deck-paper .stage {
+      padding-inline:0;
+      border:0;
+      border-bottom:1px solid #d7c7a8;
+      border-radius:0;
+      background:transparent;
+    }
+    .app.has-rules.deck-paper .timer { color:#153737; }
+    .app.has-rules.deck-paper .warning .timer { color:#800721; }
+    .app.has-rules.deck-paper .status { color:#800721; }
+    .app.has-rules.deck-paper .rules {
+      padding-inline:0;
+      border:0;
+      border-radius:0;
+      background:transparent;
+    }
+    .app.has-rules .title { font-size:clamp(19px, min(3.6vw, 5.8vh), 48px); line-height:1.1; }
+    .app.has-rules .rules h2 { font-family:"Helvetica Neue", Helvetica, Arial, sans-serif; font-weight:800; }
+    .app.has-rules .event-controls button, .app.has-rules .controls button { border-radius:8px; }
+    .app.has-rules.deck-paper .host-settings {
+      background:transparent; color:#385145; border-color:#d7c7a8;
+    }
     @media (max-aspect-ratio:1/1) {
       .timer, .app.has-rules .timer { font-size:clamp(30px, min(21vw, 16vh), 146px); }
     }
@@ -136,9 +166,12 @@
       .app.has-rules .timer { font-size:clamp(26px, 11vh, 48px); }
       .app.has-rules .rules { padding:4px 8px; }
       .app.has-rules .rules h2 { margin-bottom:2px; }
+      .app.has-rules .title { font-size:clamp(15px, 3.4vw, 23px); }
+      .app.has-rules #displayRules { font-size:clamp(13px, 2.95vw, 20px); line-height:1.17; }
+      .app.has-rules #displayRules > * + * { margin-top:.13em; }
     }
   </style>
-  <link rel="stylesheet" href="../../branding/deck.css">
+  <link rel="stylesheet" href="../../branding/deck.css?v=2b662b9f4a4b">
   <script id="published-settings" type="application/json">{"title":"Round 1: Deck the Walls","startSeconds":900,"rulesText":"Goal: Build the 4 upright walls of your gingerbread house.\n\n• All 4 walls must be standing upright and attached to each other.\n• Must stand on its own (no hands holding it).\n\nPoints: First to finish = 1 point"}</script>
 </head>
 <body data-round="1">
@@ -153,7 +186,7 @@
       <div class="timer" id="timer">05:00</div>
       <div class="status" id="status">Ready</div>
     </section>
-    <aside class="rules" id="rulesPanel" hidden><h2 id="displayRulesTitle"></h2><p id="displayRules"></p></aside>
+    <aside class="rules" id="rulesPanel" hidden><h2 id="displayRulesTitle"></h2><div id="displayRules"></div></aside>
     <div class="controls" aria-label="Timer controls">
       <button class="primary" id="startPauseButton">Start</button>
       <button id="resetButton">Reset</button>
@@ -257,15 +290,39 @@
       $('displayRulesTitle').textContent = state.rulesTitle;
       var rules = $('displayRules');
       rules.textContent = '';
+      var list = null;
       state.rulesText.split(/\r?\n/).forEach(function(line) {
-        if (!line.trim()) { return; }
-        var row = document.createElement('span');
+        var trimmed = line.trim();
+        if (!trimmed) { list = null; return; }
+        if (/^[•-]\s+/.test(trimmed)) {
+          if (!list) {
+            list = document.createElement('ul');
+            list.className = 'rule-list';
+            rules.appendChild(list);
+          }
+          var item = document.createElement('li');
+          item.textContent = trimmed.replace(/^[•-]\s+/, '');
+          list.appendChild(item);
+          return;
+        }
+        list = null;
+        var row = document.createElement('p');
         row.className = 'rule-line';
-        row.textContent = line;
+        var label = /^(Goal|Points):\s*/i.exec(trimmed);
+        if (label) {
+          var strong = document.createElement('strong');
+          strong.textContent = label[1] + ': ';
+          row.appendChild(strong);
+          row.appendChild(document.createTextNode(trimmed.slice(label[0].length)));
+        } else { row.textContent = trimmed; }
         rules.appendChild(row);
       });
       $('rulesPanel').hidden = !state.showRules || !state.rulesText.trim();
-      $('app').className = 'app' + ($('rulesPanel').hidden ? '' : ' has-rules') + (state.festive ? ' festive' : '');
+      var paper = !$('rulesPanel').hidden && state.festive && !state.transparent &&
+        state.bg === '#102a2b' && state.panel === '#153737';
+      $('app').className = 'app' + ($('rulesPanel').hidden ? '' : ' has-rules') +
+        (state.festive ? ' festive' : '') + (paper ? ' deck-paper' : '');
+      document.body.className = paper ? 'paper-page' : '';
     }
     function formatTime(total) { total = Math.max(0, Math.ceil(total)); var minutes = Math.floor(total / 60), seconds = total % 60; return (minutes < 10 ? '0' : '') + minutes + ':' + (seconds < 10 ? '0' : '') + seconds; }
     function render() {

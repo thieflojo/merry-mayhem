@@ -1,6 +1,7 @@
 // Run with Node. Pass the future site URL to generate Iframely discovery tags.
 const fs = require('node:fs');
 const path = require('node:path');
+const crypto = require('node:crypto');
 
 const args = process.argv.slice(2);
 const omitAudio = args.includes('--omit-reference-audio');
@@ -15,9 +16,11 @@ if (site && (site.protocol !== 'https:' || site.search || site.hash || site.user
 const output = path.join(__dirname, 'embed-release');
 const roundPresets = require('./round-presets.json');
 const branding = '<link rel="stylesheet" href="../branding/deck.css">';
+const brandingCss = fs.readFileSync(path.join(__dirname, 'branding/deck.css'), 'utf8');
+const brandingHash = crypto.createHash('sha256').update(brandingCss).digest('hex').slice(0, 12);
 const embedBranding = site
-  ? '<link rel="stylesheet" href="../../branding/deck.css">'
-  : '<style>\n' + fs.readFileSync(path.join(__dirname, 'branding/deck.css'), 'utf8') + '</style>';
+  ? `<link rel="stylesheet" href="../../branding/deck.css?v=${brandingHash}">`
+  : '<style>\n' + brandingCss + '</style>';
 function writeWidget(widget, html, aspect = '960/540', defaults = roundPresets[widget]) {
   let config = defaults;
   if (settingsDir && widget !== 'scoreboard') {
