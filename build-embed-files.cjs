@@ -14,6 +14,10 @@ if (site && (site.protocol !== 'https:' || site.search || site.hash || site.user
 
 const output = path.join(__dirname, 'embed-release');
 const roundPresets = require('./round-presets.json');
+const branding = '<link rel="stylesheet" href="../branding/deck.css">';
+const embedBranding = site
+  ? '<link rel="stylesheet" href="../../branding/deck.css">'
+  : '<style>\n' + fs.readFileSync(path.join(__dirname, 'branding/deck.css'), 'utf8') + '</style>';
 function writeWidget(widget, html, aspect = '960/540', defaults = roundPresets[widget]) {
   let config = defaults;
   if (settingsDir && widget !== 'scoreboard') {
@@ -44,6 +48,7 @@ function writeWidget(widget, html, aspect = '960/540', defaults = roundPresets[w
 for (const widget of ['countdown-timer', 'scoreboard']) {
   const source = path.join(__dirname, widget);
   let html = fs.readFileSync(path.join(source, 'index.html'), 'utf8');
+  html = html.replace(branding, () => embedBranding);
   if (widget === 'countdown-timer') {
     for (const letter of ['a', 'b']) {
       const file = `audio/merry-mayhem-sound-${letter}.mp3`;
